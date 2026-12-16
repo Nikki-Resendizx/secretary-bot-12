@@ -1,5 +1,6 @@
 export interface Env {
   DB: D1Database;
+  ASSETS: Fetcher;
   FILES: R2Bucket;
   SESSIONS: DurableObjectNamespace;
   BOT_TOKEN: string;
@@ -148,7 +149,7 @@ export default {
       return new Response(response.body, { status: response.status, headers });
     }
 
-    return json({ service: "SECRETARY", status: "online", docs: "See README.md" });
+    return env.ASSETS.fetch(request);
   }
 };
 
