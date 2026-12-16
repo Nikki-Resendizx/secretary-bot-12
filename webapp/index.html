@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#100b20">
+  <title>SECRETARY WORKSPACE</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#100b20;--panel:#1b1430;--panel2:#241a3d;--purple:#a78bfa;--blue:#60a5fa;--pink:#f472b6;--text:#f8f5ff;--muted:#aaa0c3}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#39205b 0,transparent 38%),radial-gradient(circle at 100% 30%,#172f58 0,transparent 32%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,sans-serif;min-height:100vh}
+    .shell{max-width:1100px;margin:auto;padding:22px 16px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:800;letter-spacing:.08em}.brand span{color:var(--pink)}.pill{border:1px solid #59477b;border-radius:999px;padding:7px 11px;color:#d9ccff;font-size:12px}
+    h1{font-size:clamp(27px,6vw,42px);margin:30px 0 8px}.sub{color:var(--muted);margin:0 0 24px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px}.card{background:linear-gradient(145deg,#251a40,#171329);border:1px solid #493866;border-radius:18px;padding:18px;min-height:135px;box-shadow:0 12px 35px #0003}.icon{font-size:25px}.card h2{font-size:16px;margin:12px 0 5px}.card p{font-size:13px;color:var(--muted);margin:0;line-height:1.5}.notice{margin-top:20px;padding:15px;border:1px solid #3d315b;background:#1b1530;border-radius:14px;color:#c9bddf;font-size:13px}.status{color:#86efac}.hidden{display:none}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top"><div class="brand">✦ SECRETARY<span>.</span></div><div class="pill" id="identity">Conectando con Telegram…</div></header>
+    <h1>Tu espacio de trabajo</h1>
+    <p class="sub">Un centro de control para tus proyectos, agentes y automatizaciones.</p>
+    <section class="grid">
+      <article class="card"><div class="icon">✧</div><h2>AI Workspace</h2><p>Conversaciones, modelos y asistentes inteligentes.</p></article>
+      <article class="card"><div class="icon">◈</div><h2>Agentes IA</h2><p>Coordina especialistas para distintas tareas.</p></article>
+      <article class="card"><div class="icon">▦</div><h2>Proyectos</h2><p>Organiza espacios, documentos y actividades.</p></article>
+      <article class="card"><div class="icon">⌘</div><h2>Automatizaciones</h2><p>Diseña flujos y procesos programados.</p></article>
+      <article class="card"><div class="icon">▤</div><h2>Agenda</h2><p>Tareas, notas y recordatorios.</p></article>
+      <article class="card"><div class="icon">▧</div><h2>Biblioteca</h2><p>Archivos, recursos y documentos.</p></article>
+      <article class="card"><div class="icon">◎</div><h2>Memoria</h2><p>Conocimiento personal y por proyecto.</p></article>
+      <article class="card"><div class="icon">▣</div><h2>Portal Manager</h2><p>Crea y administra portales públicos.</p></article>
+    </section>
+    <div class="notice"><span class="status">● Interfaz inicial cargada.</span> La autenticación de Telegram y las funciones de cada módulo se habilitarán al completar la API y configurar los secretos del entorno.</div>
+  </main>
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready(); tg.expand();
+      const u = tg.initDataUnsafe?.user;
+      document.getElementById("identity").textContent = u ? (u.first_name || "Usuario") : "Vista previa";
+    } else {
+      document.getElementById("identity").textContent = "Vista previa";
+    }
+  </script>
+</body>
+</html>
