@@ -27,3 +27,8 @@ new_sqlite_classes = ["SecretarySession"]
 
 [observability]
 enabled = true
+
+[assets]
+directory = "./webapp"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/telegram/*", "/health"]
