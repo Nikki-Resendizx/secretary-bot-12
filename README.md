@@ -26,9 +26,10 @@ Plataforma personal modular compuesta por Telegram Bot, Telegram Mini App (Works
    - `BOT_TOKEN`
    - `TELEGRAM_WEBHOOK_SECRET`
    - `OWNER_TELEGRAM_IDS` (IDs numéricos separados por coma)
-5. Aplicar migraciones: `npm run db:remote`.
-6. Desplegar: `npm run deploy`.
-7. Configurar el webhook de Telegram hacia `/telegram/webhook`, usando el mismo secreto.
+5. Variables no secretas opcionales (`[vars]` en `wrangler.toml`): `WEBAPP_URL` y `PUBLIC_PORTAL_URL` (https). Sin ellas, `/start` y `/workspace` responden solo texto, sin botones con URL placeholder.
+6. Aplicar migraciones: `npm run db:remote`.
+7. Desplegar: `npm run deploy`.
+8. Configurar el webhook de Telegram hacia `/telegram/webhook`, usando el mismo secreto.
 
 ## Seguridad
 

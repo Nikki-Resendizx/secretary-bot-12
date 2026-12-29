@@ -8,6 +8,8 @@ export interface Env {
   TELEGRAM_WEBHOOK_PATH?: string;
   APP_ENV?: string;
   OWNER_TELEGRAM_IDS?: string;
+  WEBAPP_URL?: string;
+  PUBLIC_PORTAL_URL?: string;
 }
 
 type TelegramUpdate = {
@@ -53,6 +55,16 @@ async function sendMessage(chatId: number, text: string, token: string, replyMar
   }, token);
 }
 
+function httpsUrl(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" && !url.hostname.toLowerCase().includes("replace_with") ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function isAllowed(env: Env, telegramId: string): Promise<boolean> {
   const ownerIds = (env.OWNER_TELEGRAM_IDS ?? "").split(",").map(v => v.trim()).filter(Boolean);
   if (ownerIds.includes(telegramId)) return true;
@@ -68,15 +80,20 @@ async function handleTelegramUpdate(update: TelegramUpdate, env: Env) {
   const chatId = message.chat.id;
   const telegramId = String(message.from.id);
   const text = message.text.trim();
+  const command = text.split(/\s+/)[0].split("@")[0].toLowerCase();
 
-  if (text === "/start") {
+  if (command === "/start") {
     const allowed = await isAllowed(env, telegramId);
     const greeting = allowed
       ? "SECRETARY está listo. Abre tu Workspace para administrar tu asistente."
       : "SECRETARY: el acceso privado requiere autorización. Puedes consultar los portales públicos desde sus enlaces.";
-    const keyboard = allowed
-      ? { inline_keyboard: [[{ text: "Abrir SECRETARY WORKSPACE", web_app: { url: "https://REPLACE_WITH_WEBAPP_URL" } }]] }
-      : { inline_keyboard: [[{ text: "Consultar portal público", url: "https://REPLACE_WITH_PUBLIC_PORTAL_URL" }]] };
+    const webAppUrl = httpsUrl(env.WEBAPP_URL);
+    const portalUrl = httpsUrl(env.PUBLIC_PORTAL_URL);
+    const keyboard = allowed && webAppUrl
+      ? { inline_keyboard: [[{ text: "Abrir SECRETARY WORKSPACE", web_app: { url: webAppUrl } }]] }
+      : !allowed && portalUrl
+        ? { inline_keyboard: [[{ text: "Consultar portal público", url: portalUrl }]] }
+        : undefined;
     await sendMessage(chatId, greeting, env.BOT_TOKEN, keyboard);
     return;
   }
@@ -86,15 +103,19 @@ async function handleTelegramUpdate(update: TelegramUpdate, env: Env) {
     return;
   }
 
-  if (text === "/help") {
+  if (command === "/help") {
     await sendMessage(chatId, "Comandos disponibles:\n/start — Inicio\n/help — Ayuda\n/workspace — Abrir Workspace", env.BOT_TOKEN);
     return;
   }
 
-  if (text === "/workspace") {
-    await sendMessage(chatId, "Abre tu espacio de trabajo:", env.BOT_TOKEN, {
-      inline_keyboard: [[{ text: "Abrir Workspace", web_app: { url: "https://REPLACE_WITH_WEBAPP_URL" } }]]
-    });
+  if (command === "/workspace") {
+    const webAppUrl = httpsUrl(env.WEBAPP_URL);
+    await sendMessage(
+      chatId,
+      webAppUrl ? "Abre tu espacio de trabajo:" : "El Workspace aún no tiene URL pública configurada (WEBAPP_URL).",
+      env.BOT_TOKEN,
+      webAppUrl ? { inline_keyboard: [[{ text: "Abrir Workspace", web_app: { url: webAppUrl } }]] } : undefined
+    );
     return;
   }
 
@@ -106,8 +127,19 @@ async function handleWebhook(request: Request, env: Env): Promise<Response> {
   if (!env.TELEGRAM_WEBHOOK_SECRET || supplied !== env.TELEGRAM_WEBHOOK_SECRET) {
     return new Response("Unauthorized", { status: 401 });
   }
-  const update = await request.json<TelegramUpdate>();
-  await handleTelegramUpdate(update, env);
+  let update: TelegramUpdate;
+  try {
+    update = await request.json<TelegramUpdate>();
+  } catch {
+    return new Response("Bad Request", { status: 400 });
+  }
+  try {
+    await handleTelegramUpdate(update, env);
+  } catch (error) {
+    // Ack the update so Telegram does not retry it in a loop; the failure
+    // stays visible in Worker logs instead of becoming a silent retry storm.
+    console.error("telegram update failed", error instanceof Error ? error.message : String(error));
+  }
   return new Response("ok");
 }
 
