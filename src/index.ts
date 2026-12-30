@@ -16,7 +16,7 @@ type TelegramUpdate = {
   update_id: number;
   message?: {
     message_id: number;
-    chat: { id: number };
+    chat: { id: number; type?: string };
     from?: { id: number; username?: string; first_name?: string; last_name?: string };
     text?: string;
   };
@@ -78,6 +78,7 @@ async function handleTelegramUpdate(update: TelegramUpdate, env: Env) {
   const message = update.message;
   if (!message?.text || !message.from) return;
   const chatId = message.chat.id;
+  const isPrivate = message.chat.type === "private";
   const telegramId = String(message.from.id);
   const text = message.text.trim();
   const command = text.split(/\s+/)[0].split("@")[0].toLowerCase();
@@ -89,7 +90,7 @@ async function handleTelegramUpdate(update: TelegramUpdate, env: Env) {
       : "SECRETARY: el acceso privado requiere autorización. Puedes consultar los portales públicos desde sus enlaces.";
     const webAppUrl = httpsUrl(env.WEBAPP_URL);
     const portalUrl = httpsUrl(env.PUBLIC_PORTAL_URL);
-    const keyboard = allowed && webAppUrl
+    const keyboard = allowed && webAppUrl && isPrivate
       ? { inline_keyboard: [[{ text: "Abrir SECRETARY WORKSPACE", web_app: { url: webAppUrl } }]] }
       : !allowed && portalUrl
         ? { inline_keyboard: [[{ text: "Consultar portal público", url: portalUrl }]] }
@@ -99,7 +100,8 @@ async function handleTelegramUpdate(update: TelegramUpdate, env: Env) {
   }
 
   if (!(await isAllowed(env, telegramId))) {
-    await sendMessage(chatId, "No tienes autorización para utilizar las funciones privadas de SECRETARY.", env.BOT_TOKEN);
+    // In groups stay silent instead of answering every message from strangers.
+    if (isPrivate) await sendMessage(chatId, "No tienes autorización para utilizar las funciones privadas de SECRETARY.", env.BOT_TOKEN);
     return;
   }
 
@@ -114,7 +116,7 @@ async function handleTelegramUpdate(update: TelegramUpdate, env: Env) {
       chatId,
       webAppUrl ? "Abre tu espacio de trabajo:" : "El Workspace aún no tiene URL pública configurada (WEBAPP_URL).",
       env.BOT_TOKEN,
-      webAppUrl ? { inline_keyboard: [[{ text: "Abrir Workspace", web_app: { url: webAppUrl } }]] } : undefined
+      webAppUrl && isPrivate ? { inline_keyboard: [[{ text: "Abrir Workspace", web_app: { url: webAppUrl } }]] } : undefined
     );
     return;
   }
